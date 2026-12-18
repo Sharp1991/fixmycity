@@ -1,69 +1,166 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const categories = [
+  { icon: "▤", name: "Roads & Footpaths", description: "Potholes, damaged roads and footpaths" },
+  { icon: "♧", name: "Garbage & Sanitation", description: "Waste collection and illegal dumping" },
+  { icon: "▦", name: "Drainage & Sewage", description: "Blocked drains and overflowing sewage" },
+  { icon: "☀", name: "Street Lighting", description: "Broken streetlights and dark areas" },
+  { icon: "≈", name: "Water Supply", description: "Leaks, shortages and water problems" },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <section className="hero">
+        <div className="container hero-grid">
+          <div>
+            <div className="eyebrow">A platform for better communities</div>
+
+            <h1>
+              Your city.
+              <br />
+              Your voice.
+              <br />
+              <span>Your responsibility.</span>
+            </h1>
+
+            <p className="hero-description">
+              See what's happening in your neighbourhood, report civic
+              problems and follow their progress towards resolution.
+            </p>
+
+            <div className="hero-actions">
+              <Link href="/report" className="button button-primary">
+                + Report an Issue
+              </Link>
+              <Link href="/map" className="button button-outline">
+                Explore the Map →
+              </Link>
+            </div>
+
+            <p className="hero-note">
+              Public reporting. Transparent progress. Stronger communities.
+            </p>
+          </div>
+
+          <div className="map-preview" aria-label="Illustrative map preview">
+            <div className="map-water" />
+            <div className="map-road" />
+            <div className="map-road secondary" />
+            <div className="map-label">COMMUNITY ISSUE MAP</div>
+            <span className="map-pin pin-one" />
+            <span className="map-pin pin-two" />
+            <span className="map-pin pin-three" />
+            <div className="map-caption">
+              Interactive community map coming soon.
+              <br />
+              Map markers shown here are illustrative.
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">Report what matters</div>
+              <h2>What needs attention in your area?</h2>
+              <p className="section-description">
+                Help identify everyday civic problems and bring them into public view.
+              </p>
+            </div>
+          </div>
+
+          <div className="category-grid">
+            {categories.map((category) => (
+              <Link
+                href="/report"
+                className="category-card"
+                key={category.name}
+              >
+                <div className="category-icon" aria-hidden="true">
+                  {category.icon}
+                </div>
+                <h3>{category.name}</h3>
+                <p>{category.description}</p>
+              </Link>
+            ))}
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">Stay informed</div>
+              <h2>Recent community reports</h2>
+              <p className="section-description">
+                Discover reported problems and follow their progress.
+              </p>
+            </div>
+            <Link href="/reports" className="text-link">
+              View all reports →
+            </Link>
+          </div>
+
+          <div className="empty-state">
+            <div className="empty-icon" aria-hidden="true">⌕</div>
+            <h3>No community reports yet</h3>
+            <p>
+              Once reports are submitted, they will appear here with
+              photographs, locations and progress updates.
+            </p>
+            <Link href="/report" className="button button-primary">
+              Submit the first report
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">Local accountability</div>
+              <h2>Explore by constituency</h2>
+              <p className="section-description">
+                Understand civic issues at the local area level and see
+                how communities are progressing.
+              </p>
+            </div>
+          </div>
+
+          <div className="constituency-panel">
+            <div>
+              <h3>Every neighbourhood deserves attention.</h3>
+              <p>
+                Explore constituency boundaries, discover local reports
+                and compare issue progress across different areas.
+                Constituency data will be added as the map is developed.
+              </p>
+            </div>
+            <Link href="/constituencies" className="button button-primary">
+              Explore constituencies →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="cta-section">
+        <div className="container cta-content">
+          <div>
+            <h2>See a problem? Speak up.</h2>
+            <p>
+              A better community starts when people take notice and take action.
+            </p>
+          </div>
+          <Link href="/report" className="button button-primary">
+            Report an Issue
+          </Link>
+        </div>
+      </section>
+    </>
   );
 }
