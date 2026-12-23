@@ -1,31 +1,65 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ReportLocationPicker from "@/components/ReportLocationPicker";
 
-const categories = [
-  { name: "Roads & Footpaths", icon: "🚧", description: "Potholes, damaged roads and broken footpaths" },
-  { name: "Garbage & Sanitation", icon: "🗑️", description: "Waste dumping and uncollected garbage" },
-  { name: "Drainage & Sewage", icon: "💧", description: "Blocked drains, flooding and sewage" },
-  { name: "Street Lighting", icon: "💡", description: "Broken or non-functioning streetlights" },
-  { name: "Water Supply", icon: "🚰", description: "Water leakage and supply problems" },
-];
+interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  icon: string;
+}
 
 const steps = ["Category", "Location", "Details", "Review"];
 
 export default function ReportPage() {
   const [step, setStep] = useState(0);
-  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [category, setCategory] = useState<number | null>(null);
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [categoryError, setCategoryError] = useState("");
   const [position, setPosition] = useState<[number, number] | null>(null);
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState("");
+  const [submittedReference, setSubmittedReference] = useState("");
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const response = await fetch("/api/categories");
+
+        if (!response.ok) {
+          throw new Error("Unable to load categories.");
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !Array.isArray(data.categories)) {
+          throw new Error("Invalid category response.");
+        }
+
+        setCategories(data.categories);
+      } catch (error) {
+        setCategoryError(
+          error instanceof Error ? error.message : "Something went wrong."
+        );
+      } finally {
+        setCategoryLoading(false);
+      }
+    }
+
+    loadCategories();
+  }, []);
 
   const handleLocation = useCallback((value: [number, number]) => {
     setPosition(value);
   }, []);
 
   const canContinue =
-    (step === 0 && !!category) ||
+    (step === 0 && category !== null) ||
     (step === 1 && !!position) ||
     (step === 2 && description.trim().length >= 10);
 
@@ -35,6 +69,46 @@ export default function ReportPage() {
 
   function previousStep() {
     setStep((current) => Math.max(current - 1, 0));
+  }
+
+  async function submitReport() {
+    if (!category || !position || description.trim().length < 10 || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmissionError("");
+
+    try {
+      const formData = new FormData();
+      formData.append("categoryId", String(category));
+      formData.append("longitude", String(position[0]));
+      formData.append("latitude", String(position[1]));
+      formData.append("description", description.trim());
+
+      photos.forEach((photo) => {
+        formData.append("photos", photo);
+      });
+
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.report?.referenceCode) {
+        throw new Error(data.message || "Unable to submit your report.");
+      }
+
+      setSubmittedReference(data.report.referenceCode);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -72,19 +146,29 @@ export default function ReportPage() {
                 <p>Select the category that best describes the issue.</p>
               </div>
 
+              {categoryLoading && <p>Loading categories...</p>}
+
+              {categoryError && (
+                <p role="alert">{categoryError}</p>
+              )}
+
+              {!categoryLoading && !categoryError && categories.length === 0 && (
+                <p>No categories are currently available.</p>
+              )}
+
               <div className="report-category-grid">
                 {categories.map((item) => (
                   <button
                     type="button"
-                    key={item.name}
-                    className={`report-category ${category === item.name ? "selected" : ""}`}
-                    onClick={() => setCategory(item.name)}
+                    key={item.id}
+                    className={`report-category ${category === item.id ? "selected" : ""}`}
+                    onClick={() => setCategory(item.id)}
                   >
                     <span className="report-category-icon">{item.icon}</span>
                     <span className="report-category-name">{item.name}</span>
                     <span className="report-category-description">{item.description}</span>
                     <span className="report-category-check">
-                      {category === item.name ? "✓" : ""}
+                      {category === item.id ? "✓" : ""}
                     </span>
                   </button>
                 ))}
@@ -152,22 +236,42 @@ export default function ReportPage() {
               <label className="report-upload" htmlFor="issue-photos">
                 <span className="report-upload-icon">＋</span>
                 <strong>Add photos of the problem</strong>
-                <span>Choose images from your device · Up to 5 photos</span>
+                <span>JPEG, PNG or WebP · Maximum 5 photos · 2 MB each</span>
               </label>
               <input
                 id="issue-photos"
                 className="report-file-input"
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 multiple
-                onChange={(event) =>
-                  setPhotos(Array.from(event.target.files ?? []).slice(0, 5))
-                }
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+                  const valid = selected.slice(0, 5).filter(
+                    (file) => allowedTypes.includes(file.type) && file.size <= 2 * 1024 * 1024
+                  );
+
+                  if (selected.length > 5) {
+                    setSubmissionError("You can select a maximum of 5 photos.");
+                  } else if (valid.length !== selected.length) {
+                    setSubmissionError("Use JPEG, PNG or WebP photos, each 2 MB or smaller.");
+                  } else {
+                    setSubmissionError("");
+                  }
+
+                  setPhotos(valid);
+                  event.target.value = "";
+                }}
               />
               {photos.length > 0 && (
-                <p className="report-photo-count">
-                  {photos.length} photo{photos.length > 1 ? "s" : ""} selected
-                </p>
+                <div className="report-photo-count">
+                  <strong>{photos.length} photo{photos.length > 1 ? "s" : ""} selected</strong>
+                  {photos.map((photo, index) => (
+                    <div key={`${photo.name}-${index}`}>
+                      {photo.name} · {(photo.size / 1024).toFixed(0)} KB
+                    </div>
+                  ))}
+                </div>
               )}
             </>
           )}
@@ -180,10 +284,22 @@ export default function ReportPage() {
                 <p>Check the information before submitting.</p>
               </div>
 
+              {submittedReference && (
+                <div className="report-demo-notice" role="status">
+                  <strong>Report submitted successfully!</strong>
+                  <p>Your reference number: {submittedReference}</p>
+                  <p>Your report is awaiting verification.</p>
+                </div>
+              )}
+
+              {submissionError && (
+                <p role="alert">{submissionError}</p>
+              )}
+
               <div className="report-review">
                 <div>
                   <span>Category</span>
-                  <strong>{category}</strong>
+                  <strong>{categories.find((item) => item.id === category)?.name ?? "Unknown"}</strong>
                 </div>
                 <div>
                   <span>Location coordinates</span>
@@ -202,8 +318,7 @@ export default function ReportPage() {
               </div>
 
               <div className="report-demo-notice">
-                This is a preview. Report submission and photo storage will
-                be enabled when the database is connected.
+                Your report will be submitted for verification.
               </div>
             </>
           )}
@@ -235,10 +350,14 @@ export default function ReportPage() {
               <button
                 type="button"
                 className="report-next-button"
-                disabled
-                title="Submission will be enabled after database setup"
+                disabled={submitting || !!submittedReference}
+                onClick={submitReport}
               >
-                Submit report
+                {submitting
+                  ? "Submitting..."
+                  : submittedReference
+                    ? "Report submitted"
+                    : "Submit report"}
               </button>
             )}
           </div>
